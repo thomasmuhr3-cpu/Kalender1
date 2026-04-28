@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0a0e1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>VoiceCal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{
+  background:#0a0e1a;
+  color:rgba(255,255,255,.92);
+  font-family:'DM Sans',sans-serif;
+  min-height:100dvh;
+  overscroll-behavior:none;
+  background-image:
+    radial-gradient(ellipse 80% 40% at 50% 0%,rgba(0,212,163,.09) 0%,transparent 70%),
+    radial-gradient(ellipse 50% 30% at 80% 100%,rgba(0,140,255,.05) 0%,transparent 60%);
+}
+input,button,select,textarea{font-family:'DM Sans',sans-serif}
+::selection{background:rgba(0,212,163,.25);color:rgba(255,255,255,.92)}
+::-webkit-scrollbar{width:3px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:2px}
+
+:root{
+  --accent:#00d4a3;
+  --accent-glow:rgba(0,212,163,.28);
+  --accent-dim:rgba(0,212,163,.6);
+  --bg:#0a0e1a;
+  --bg2:#0f1525;
+  --bg3:#141928;
+  --border:rgba(255,255,255,.07);
+  --border2:rgba(255,255,255,.14);
+  --t1:rgba(255,255,255,.93);
+  --t2:rgba(255,255,255,.46);
+  --t3:rgba(255,255,255,.22);
+  --red:#ff6b6b;
+  --yellow:#ffc850;
+  --blue:#4da6ff;
+  --ff-d:'Syne',sans-serif;
+  --ff-b:'DM Sans',sans-serif;
+  --r-sm:10px;
+  --r-md:14px;
+  --r-lg:20px;
+  --r-xl:24px;
+}
+
+#app{max-width:480px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:max(32px,env(safe-area-inset-bottom))}
+
+/* ── Header ── */
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:max(20px,env(safe-area-inset-top)) 20px 16px;
+  border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:10;
+  background:rgba(10,14,26,.88);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,var(--accent),#00b8d9);
+  color:#000;font-family:var(--ff-d);font-weight:800;font-size:13px;
+  display:flex;align-items:center;justify-content:center;
+  letter-spacing:-.02em;flex-shrink:0;
+  box-shadow:0 4px 14px var(--accent-glow);
+}
+.logo-text h1{font-family:var(--ff-d);font-size:17px;font-weight:700;color:var(--t1);line-height:1.2}
+.logo-text p{font-size:11px;color:var(--t2);margin-top:1px}
+.header-actions{display:flex;gap:8px}
+.icon-btn{
+  width:36px;height:36px;border-radius:9px;
+  background:rgba(255,255,255,.05);border:1px solid var(--border);
+  color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .18s;position:relative;
+}
+.icon-btn:hover{background:rgba(255,255,255,.1);color:var(--t1);border-color:var(--border2)}
+.icon-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8}
+.icon-btn.active{background:rgba(0,212,163,.12);border-color:rgba(0,212,163,.3);color:var(--accent)}
+.notif-dot{
+  position:absolute;top:6px;right:6px;width:6px;height:6px;
+  border-radius:50%;background:var(--accent);
+  border:1.5px solid var(--bg);
+  display:none;
+}
+.notif-dot.visible{display:block}
+
+/* ── Toast ── */
+#toast{
+  position:fixed;bottom:max(28px,env(safe-area-inset-bottom));left:50%;
+  transform:translateX(-50%) translateY(12px);
+  background:rgba(15,21,37,.96);border:1px solid rgba(255,255,255,.12);
+  border-radius:12px;padding:11px 18px;font-size:13px;color:var(--t1);
+  white-space:nowrap;z-index:200;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  opacity:0;transition:all .28s cubic-bezier(.22,1,.36,1);
+  display:flex;align-items:center;gap:10px;
+  pointer-events:none;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);pointer-events:all}
+#toast.success .toast-icon{color:var(--accent)}
+#toast.error .toast-icon{color:var(--red)}
+#toast.info .toast-icon{color:var(--blue)}
+.toast-icon{font-size:15px;flex-shrink:0}
+.toast-text{flex:1}
+.toast-undo{
+  font-size:12px;font-weight:600;color:var(--accent);
+  cursor:pointer;padding:3px 8px;border-radius:6px;
+  background:rgba(0,212,163,.08);border:1px solid rgba(0,212,163,.2);
+  transition:background .15s;flex-shrink:0;
+}
+.toast-undo:hover{background:rgba(0,212,163,.18)}
+
+/* ── API Key Panel ── */
+#api-panel{
+  padding:0 20px;max-height:0;overflow:hidden;
+  transition:max-height .35s cubic-bezier(.22,1,.36,1),padding .35s;
+  border-bottom:0px solid var(--border);
+}
+#api-panel.open{
+  padding:16px 20px;max-height:200px;
+  border-bottom:1px solid var(--border);
+}
+.api-panel-inner{display:flex;flex-direction:column;gap:10px}
+.api-panel-title{font-size:11px;font-weight:600;color:var(--t2);text-transform:uppercase;letter-spacing:.1em}
+.api-input-row{display:flex;gap:8px}
+.api-input{
+  flex:1;background:rgba(255,255,255,.06);border:1px solid var(--border);
+  border-radius:9px;padding:9px 13px;font-size:13px;color:var(--t1);
+  outline:none;transition:border-color .15s;font-family:monospace;
+  color-scheme:dark;
+}
+.api-input:focus{border-color:rgba(0,212,163,.35)}
+.api-save-btn{
+  padding:9px 14px;
+  background:linear-gradient(135deg,rgba(0,212,163,.15),rgba(0,212,163,.08));
+  border:1px solid rgba(0,212,163,.25);
+  border-radius:9px;color:var(--accent);font-size:13px;font-weight:600;cursor:pointer;
+  transition:all .15s;white-space:nowrap;
+}
+.api-save-btn:hover{background:rgba(0,212,163,.22);border-color:rgba(0,212,163,.4)}
+.api-hint{font-size:11px;color:var(--t3);line-height:1.55}
+.api-hint a{color:var(--accent-dim);text-decoration:none}
+.api-hint a:hover{color:var(--accent)}
+
+/* ── Mode Banner ── */
+.mode-banner{
+  margin:12px 20px 0;padding:9px 14px;
+  background:rgba(0,212,163,.06);border:1px solid rgba(0,212,163,.15);
+  border-radius:10px;display:flex;align-items:center;gap:8px;
+  font-size:12px;color:rgba(0,212,163,.8);
+}
+.mode-banner svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;flex-shrink:0}
+.mode-banner span{font-weight:500}
+
+/* ── Mic Section ── */
+.mic-section{
+  padding:32px 20px 24px;
+  display:flex;flex-direction:column;align-items:center;gap:14px;
+  border-bottom:1px solid var(--border);
+}
+.section-label{
+  font-size:10px;font-weight:600;color:var(--t3);
+  text-transform:uppercase;letter-spacing:.13em;
+}
+
+#transcript-bubble{
+  background:rgba(255,255,255,.05);border:1px solid var(--border2);
+  border-radius:var(--r-md);padding:12px 18px;width:100%;max-width:340px;
+  text-align:center;font-size:15px;color:var(--t1);line-height:1.5;
+  min-height:48px;display:none;align-items:center;justify-content:center;
+  transition:all .2s;
+}
+#transcript-bubble.visible{display:flex}
+.cursor{display:inline-block;width:2px;height:16px;background:var(--accent);margin-left:2px;vertical-align:middle;animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* Mic button */
+.mic-wrap{position:relative;display:flex;align-items:center;justify-content:center;width:100px;height:100px}
+.pulse{position:absolute;width:100px;height:100px;border-radius:50%;background:var(--accent);pointer-events:none;display:none}
+.mic-wrap.listening .pulse{display:block}
+.pulse.p1{animation:pulse1 2s ease-out infinite}
+.pulse.p2{animation:pulse2 2s ease-out infinite .45s}
+@keyframes pulse1{0%{transform:scale(1);opacity:.35}100%{transform:scale(1.75);opacity:0}}
+@keyframes pulse2{0%{transform:scale(1);opacity:.25}100%{transform:scale(2.1);opacity:0}}
+
+#mic-btn{
+  position:relative;z-index:1;
+  width:84px;height:84px;border-radius:50%;border:none;
+  background:linear-gradient(145deg,var(--accent),#00b8a3);
+  color:#000;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 30px var(--accent-glow),0 2px 8px rgba(0,0,0,.3);
+  transition:all .22s cubic-bezier(.22,1,.36,1);
+}
+#mic-btn:hover:not(:disabled){transform:scale(1.06);box-shadow:0 12px 36px var(--accent-glow)}
+#mic-btn:active:not(:disabled){transform:scale(.93)}
+#mic-btn.listening{
+  background:linear-gradient(145deg,var(--red),#e84040);
+  box-shadow:0 8px 30px rgba(255,107,107,.38);
+}
+#mic-btn.processing{
+  background:var(--bg3);box-shadow:none;cursor:default;
+  border:1px solid var(--border2);
+}
+#mic-btn svg{width:30px;height:30px;fill:currentColor}
+
+.mic-hint{
+  font-size:11px;color:var(--t3);letter-spacing:.05em;
+  display:flex;align-items:center;gap:5px;
+}
+.mic-hint svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2}
+
+/* Processing dots */
+.dots{display:flex;gap:5px;align-items:center;height:16px}
+.dots span{width:5px;height:5px;border-radius:50%;background:var(--accent);animation:dot-b 1.2s ease-in-out infinite}
+.dots span:nth-child(2){animation-delay:.2s}
+.dots span:nth-child(3){animation-delay:.4s}
+@keyframes dot-b{0%,80%,100%{transform:scale(.55);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* Manual input */
+.manual-row{display:flex;gap:8px;width:100%;max-width:340px}
+.manual-input{
+  flex:1;background:rgba(255,255,255,.06);border:1px solid var(--border);
+  border-radius:10px;padding:10px 14px;font-size:14px;color:var(--t1);
+  outline:none;transition:all .18s;color-scheme:dark;
+}
+.manual-input:focus{border-color:rgba(0,212,163,.4);background:rgba(255,255,255,.08)}
+.manual-input::placeholder{color:var(--t3)}
+.manual-send-btn{
+  width:42px;height:42px;
+  background:linear-gradient(135deg,rgba(0,212,163,.18),rgba(0,212,163,.08));
+  border:1px solid rgba(0,212,163,.25);
+  border-radius:10px;color:var(--accent);cursor:pointer;
+  transition:all .18s;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.manual-send-btn:hover{background:rgba(0,212,163,.28);border-color:rgba(0,212,163,.45);transform:translateX(2px)}
+.manual-send-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2.5}
+
+/* ── Save Feedback ── */
+.save-flash{
+  position:fixed;inset:0;
+  background:rgba(0,212,163,.04);
+  pointer-events:none;z-index:5;
+  opacity:0;transition:opacity .4s;
+}
+.save-flash.flash{opacity:1;transition:none}
+
+/* ── List Section ── */
+.list-section{padding:20px;flex:1;display:flex;flex-direction:column;gap:14px}
+.list-header{display:flex;align-items:center;justify-content:space-between}
+.list-title-group{display:flex;align-items:center;gap:10px}
+.count-pill{
+  font-size:11px;font-weight:700;color:var(--accent);
+  background:rgba(0,212,163,.1);border:1px solid rgba(0,212,163,.2);
+  padding:2px 9px;border-radius:20px;min-width:24px;text-align:center;
+}
+.show-all-btn{
+  font-size:11px;color:var(--t3);cursor:pointer;
+  padding:3px 8px;border-radius:6px;border:1px solid var(--border);
+  background:transparent;transition:all .15s;
+}
+.show-all-btn:hover{color:var(--t2);border-color:var(--border2)}
+
+.empty-state{
+  text-align:center;padding:48px 0;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+}
+.empty-state .e-icon{
+  width:58px;height:58px;border-radius:16px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  display:flex;align-items:center;justify-content:center;margin-bottom:6px;
+}
+.empty-state .e-icon svg{width:24px;height:24px;stroke:var(--t3);fill:none;stroke-width:1.5}
+.empty-state p{font-size:15px;color:var(--t2);font-weight:500}
+.empty-state span{font-size:12px;color:var(--t3)}
+
+#appointments{display:flex;flex-direction:column;gap:0}
+
+/* Group labels */
+.apt-group{display:flex;flex-direction:column;gap:0;margin-bottom:8px}
+.apt-group-label{
+  font-size:10px;font-weight:600;color:var(--t3);
+  text-transform:uppercase;letter-spacing:.12em;
+  padding:0 2px 8px;border-bottom:1px solid var(--border);
+  margin-bottom:0;
+}
+
+/* ── Appointment Card ── */
+.apt-card{
+  display:flex;align-items:center;gap:12px;
+  padding:13px 14px;
+  background:rgba(255,255,255,.035);
+  border-bottom:1px solid var(--border);
+  transition:all .15s;
+  animation:fadeUp .28s ease both;
+  cursor:default;
+}
+.apt-card:first-child{border-radius:var(--r-md) var(--r-md) 0 0;border:1px solid var(--border)}
+.apt-card:last-child{border-radius:0 0 var(--r-md) var(--r-md);border:1px solid var(--border);border-top:none}
+.apt-card:only-child{border-radius:var(--r-md);border:1px solid var(--border)}
+.apt-card:not(:first-child):not(:last-child){border:1px solid var(--border);border-top:none}
+.apt-card:hover{background:rgba(255,255,255,.065)}
+.apt-card.apt-today{background:rgba(0,212,163,.04)}
+.apt-card.apt-today:hover{background:rgba(0,212,163,.07)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.apt-date-col{display:flex;flex-direction:column;align-items:center;min-width:38px;gap:1px;flex-shrink:0}
+.apt-weekday{font-size:9px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.08em}
+.apt-day-num{font-size:23px;font-weight:700;color:var(--t1);font-family:var(--ff-d);line-height:1}
+.apt-month{font-size:9px;color:var(--t3);text-transform:uppercase;letter-spacing:.06em}
+.apt-today .apt-weekday,.apt-today .apt-month{color:rgba(0,212,163,.7)}
+.apt-today .apt-day-num{color:var(--accent)}
+
+.apt-divider{width:1px;min-height:38px;background:var(--border);flex-shrink:0;align-self:stretch;margin:2px 0}
+.apt-today .apt-divider{background:rgba(0,212,163,.22)}
+
+.apt-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.apt-title-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.apt-title{font-size:15px;font-weight:600;font-family:var(--ff-d);color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.today-badge{
+  font-size:8px;font-weight:700;color:var(--accent);
+  background:rgba(0,212,163,.1);border:1px solid rgba(0,212,163,.22);
+  border-radius:4px;padding:1px 6px;letter-spacing:.06em;text-transform:uppercase;flex-shrink:0;
+}
+.apt-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.apt-time{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--t2)}
+.apt-time svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2}
+.apt-notif{
+  display:flex;align-items:center;gap:3px;font-size:11px;color:rgba(0,212,163,.5);
+}
+.apt-notif svg{width:10px;height:10px;stroke:currentColor;fill:none;stroke-width:2}
+.apt-desc{font-size:12px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px}
+
+.apt-actions{display:flex;gap:5px;flex-shrink:0}
+.apt-btn{
+  width:30px;height:30px;border-radius:8px;border:1px solid var(--border);
+  background:transparent;color:var(--t3);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .15s;
+}
+.apt-btn svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8}
+.apt-btn:hover{border-color:var(--border2);color:var(--t1);background:rgba(255,255,255,.04)}
+.apt-btn.del:hover{border-color:rgba(255,107,107,.35);color:var(--red);background:rgba(255,107,107,.07)}
+.apt-btn.edit:hover{border-color:rgba(0,212,163,.3);color:var(--accent);background:rgba(0,212,163,.06)}
+.apt-btn.exp:hover{border-color:rgba(77,166,255,.3);color:var(--blue);background:rgba(77,166,255,.06)}
+
+/* ── Modals ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.72);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:flex;align-items:flex-end;justify-content:center;z-index:50;
+  opacity:0;transition:opacity .25s;pointer-events:none;
+  padding-bottom:env(safe-area-inset-bottom,0);
+}
+.modal-overlay.show{opacity:1;pointer-events:all}
+.modal{
+  background:#141928;border:1px solid var(--border2);
+  border-radius:var(--r-xl) var(--r-xl) 0 0;
+  padding:28px 22px max(28px,env(safe-area-inset-bottom));
+  width:100%;max-width:480px;
+  transform:translateY(40px);transition:transform .32s cubic-bezier(.22,1,.36,1);
+  display:flex;flex-direction:column;gap:18px;
+}
+.modal-overlay.show .modal{transform:translateY(0)}
+@media(min-width:520px){
+  .modal-overlay{align-items:center}
+  .modal{border-radius:var(--r-xl);padding:28px 24px}
+}
+.modal-handle{width:36px;height:4px;background:rgba(255,255,255,.12);border-radius:2px;margin:0 auto -8px}
+
+.modal-icon{
+  width:46px;height:46px;border-radius:13px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.modal-icon.green{background:rgba(0,212,163,.1);border:1px solid rgba(0,212,163,.22);color:var(--accent)}
+.modal-icon.yellow{background:rgba(255,200,80,.1);border:1px solid rgba(255,200,80,.25);color:var(--yellow)}
+.modal-icon svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:2}
+.modal-header{display:flex;align-items:center;gap:14px}
+.modal-title{font-family:var(--ff-d);font-size:18px;font-weight:700;color:var(--t1)}
+.modal-subtitle{font-size:12px;color:var(--t2);margin-top:2px}
+
+.fields{display:flex;flex-direction:column;gap:11px}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.field{display:flex;flex-direction:column;gap:5px}
+.field-label{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.1em}
+.field-input{
+  background:rgba(255,255,255,.06);border:1px solid var(--border);
+  border-radius:10px;padding:10px 13px;font-size:15px;color:var(--t1);
+  outline:none;transition:all .15s;width:100%;color-scheme:dark;
+}
+.field-input:focus{border-color:rgba(0,212,163,.42);background:rgba(255,255,255,.08)}
+
+.date-preview{
+  font-size:12px;color:rgba(0,212,163,.75);text-align:center;
+  padding:7px;background:rgba(0,212,163,.05);border-radius:8px;
+  border:1px solid rgba(0,212,163,.12);
+}
+
+.btn-row{display:flex;gap:9px}
+.btn{
+  flex:1;padding:13px;border-radius:12px;border:none;
+  font-size:14px;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;transition:all .18s;
+  font-family:var(--ff-b);
+}
+.btn-ghost{
+  background:rgba(255,255,255,.05);color:var(--t2);
+  border:1px solid var(--border);flex:0 0 auto;padding:13px 18px;
+}
+.btn-ghost:hover{background:rgba(255,255,255,.1);color:var(--t1);border-color:var(--border2)}
+.btn-primary{
+  background:linear-gradient(135deg,var(--accent),#00b8a3);
+  color:#000;box-shadow:0 4px 20px var(--accent-glow);
+}
+.btn-primary:hover{filter:brightness(1.1);box-shadow:0 6px 24px var(--accent-glow)}
+.btn-primary:active{transform:scale(.97)}
+.btn-primary:disabled{opacity:.35;cursor:not-allowed;box-shadow:none;filter:none}
+.btn-primary svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.5}
+
+.question-section{display:flex;gap:12px;align-items:flex-start}
+.question-text{font-size:15px;color:var(--t1);line-height:1.55;padding-top:4px}
+.answer-row{display:flex;gap:8px;align-items:center}
+.answer-input{
+  flex:1;background:rgba(255,255,255,.06);border:1px solid var(--border);
+  border-radius:10px;padding:10px 13px;font-size:15px;color:var(--t1);
+  outline:none;transition:all .15s;color-scheme:dark;
+}
+.answer-input:focus{border-color:rgba(0,212,163,.42);background:rgba(255,255,255,.08)}
+.voice-mini{
+  width:43px;height:43px;border-radius:10px;
+  background:rgba(255,255,255,.06);border:1px solid var(--border);
+  color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:all .18s;flex-shrink:0;
+}
+.voice-mini:hover{background:rgba(255,255,255,.1);color:var(--t1)}
+.voice-mini.active{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.35);color:var(--red)}
+.voice-mini svg{width:15px;height:15px;fill:currentColor}
+
+/* Speech unsupported */
+.speech-note{font-size:12px;color:var(--t3);text-align:center;max-width:280px;line-height:1.55}
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <div class="logo-mark">VC</div>
+      <div class="logo-text">
+        <h1>VoiceCal</h1>
+        <p id="user-status">Termine per Sprache</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="api-toggle-btn" title="Claude API Key (verbessert Erkennung)">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      </button>
+      <button class="icon-btn" id="notif-btn" title="Benachrichtigungen aktivieren">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <div class="notif-dot" id="notif-dot"></div>
+      </button>
+    </div>
+  </header>
+
+  <!-- API Panel -->
+  <div id="api-panel">
+    <div class="api-panel-inner">
+      <div class="api-panel-title">Claude API Key — verbessert Termin-Erkennung</div>
+      <div class="api-input-row">
+        <input type="password" class="api-input" id="api-key-input" placeholder="sk-ant-…">
+        <button class="api-save-btn" id="api-save-btn">Speichern</button>
+      </div>
+      <div class="api-hint">
+        Key nur lokal gespeichert. Ohne Key: eingebauter Regex-Parser.
+        Key bei <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>.
+      </div>
+    </div>
+  </div>
+
+  <!-- Mode banner when API active -->
+  <div class="mode-banner" id="mode-banner" style="display:none">
+    <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+    <span>Claude AI aktiv</span> — Smarte Termin-Erkennung
+  </div>
+
+  <!-- Toast -->
+  <div id="toast">
+    <span class="toast-icon" id="toast-icon"></span>
+    <span class="toast-text" id="toast-text"></span>
+    <span class="toast-undo" id="toast-undo" style="display:none">Rückgängig</span>
+  </div>
+
+  <!-- Save flash overlay -->
+  <div class="save-flash" id="save-flash"></div>
+
+  <!-- Mic Section -->
+  <section class="mic-section">
+    <div class="section-label">Neuer Termin</div>
+
+    <div id="transcript-bubble"></div>
+
+    <div class="mic-wrap" id="mic-wrap">
+      <div class="pulse p1"></div>
+      <div class="pulse p2"></div>
+      <button id="mic-btn" aria-label="Termin einsprechen">
+        <svg id="mic-icon" viewBox="0 0 24 24" style="width:30px;height:30px;fill:#000">
+          <path d="M12 1a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2" style="fill:none;stroke:#000;stroke-width:2;stroke-linecap:round"/>
+          <line x1="12" y1="19" x2="12" y2="23" style="fill:none;stroke:#000;stroke-width:2;stroke-linecap:round"/>
+          <line x1="8" y1="23" x2="16" y2="23" style="fill:none;stroke:#000;stroke-width:2;stroke-linecap:round"/>
+        </svg>
+      </button>
+    </div>
+
+    <div id="mic-hint" class="mic-hint">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Tippen zum Sprechen
+    </div>
+    <div class="dots" id="processing-dots" style="display:none"><span></span><span></span><span></span></div>
+    <div class="speech-note" id="speech-unsupported" style="display:none">
+      ⚠ Spracherkennung nicht verfügbar.<br>Nutze Chrome oder Edge, oder tippe unten.
+    </div>
+
+    <!-- Text fallback -->
+    <div class="manual-row">
+      <input type="text" class="manual-input" id="manual-input" placeholder="z. B.  Bio Test 04.05.2026">
+      <button class="manual-send-btn" id="manual-send-btn" title="Senden">
+        <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </div>
+  </section>
+
+  <!-- Appointments List -->
+  <section class="list-section">
+    <div class="list-header">
+      <div class="list-title-group">
+        <div class="section-label">Kommende Termine</div>
+        <div class="count-pill" id="count-pill">0</div>
+      </div>
+      <button class="show-all-btn" id="show-all-btn">Alle anzeigen</button>
+    </div>
+    <div id="appointments">
+      <div class="empty-state" id="empty-state">
+        <div class="e-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        </div>
+        <p>Keine Termine vorhanden</p>
+        <span>Sprich oder tippe deinen ersten Termin ein ↑</span>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- Edit / Confirm Modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-icon green">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </div>
+      <div>
+        <div class="modal-title" id="confirm-modal-title">Termin bearbeiten</div>
+        <div class="modal-subtitle">Daten prüfen und ggf. anpassen</div>
+      </div>
+    </div>
+    <div class="fields">
+      <div class="field">
+        <label class="field-label">Titel</label>
+        <input type="text" class="field-input" id="conf-title" placeholder="Terminname">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label class="field-label">Datum</label>
+          <input type="date" class="field-input" id="conf-date">
+        </div>
+        <div class="field">
+          <label class="field-label">Uhrzeit</label>
+          <input type="time" class="field-input" id="conf-time">
+        </div>
+      </div>
+      <div id="conf-date-preview" class="date-preview" style="display:none"></div>
+      <div class="field">
+        <label class="field-label">Notiz (optional)</label>
+        <input type="text" class="field-input" id="conf-desc" placeholder="Zusätzliche Details…">
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="conf-discard">Abbrechen</button>
+      <button class="btn btn-primary" id="conf-save">
+        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Speichern
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Clarify Modal -->
+<div class="modal-overlay" id="clarify-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-header">
+      <div class="modal-icon yellow">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      </div>
+      <div>
+        <div class="modal-title">Kurze Rückfrage</div>
+      </div>
+    </div>
+    <div class="question-section">
+      <div class="question-text" id="question-text"></div>
+    </div>
+    <div class="answer-row">
+      <input type="text" class="answer-input" id="answer-input" placeholder="Antwort eingeben…">
+      <button class="voice-mini" id="clarify-mic-btn" title="Per Sprache antworten">
+        <svg viewBox="0 0 24 24"><path d="M12 1a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4z"/></svg>
+      </button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-ghost" id="clarify-discard">Abbrechen</button>
+      <button class="btn btn-primary" id="clarify-submit">Weiter →</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// VoiceCal — Direktspeicherung & smarte Benachrichtigungen
+// ═══════════════════════════════════════════════════════════
+
+// ── State ──────────────────────────────────────────────────
+let appointments = [];
+try { appointments = JSON.parse(localStorage.getItem('vc_appointments') || '[]'); } catch(e) {}
+let anthropicKey     = localStorage.getItem('vc_api_key') || '';
+let recognition      = null;
+let isListening      = false;
+let clarifyCtx       = '';
+let clarifyMicListening = false;
+let showAllMode      = false;
+let lastDeletedApt   = null;
+let toastTimer       = null;
+let editingId        = null; // null = new, string = editing existing
+
+// ── DOM refs ───────────────────────────────────────────────
+const micBtn           = document.getElementById('mic-btn');
+const micWrap          = document.getElementById('mic-wrap');
+const micHint          = document.getElementById('mic-hint');
+const transcriptBubble = document.getElementById('transcript-bubble');
+const processingDots   = document.getElementById('processing-dots');
+const appointmentsList = document.getElementById('appointments');
+const countPill        = document.getElementById('count-pill');
+const emptyState       = document.getElementById('empty-state');
+const confirmModal     = document.getElementById('confirm-modal');
+const clarifyModal     = document.getElementById('clarify-modal');
+const apiPanel         = document.getElementById('api-panel');
+const apiKeyInput      = document.getElementById('api-key-input');
+const answerInput      = document.getElementById('answer-input');
+const confTitle        = document.getElementById('conf-title');
+const confDate         = document.getElementById('conf-date');
+const confTime         = document.getElementById('conf-time');
+const confDesc         = document.getElementById('conf-desc');
+const confDatePreview  = document.getElementById('conf-date-preview');
+const saveFlash        = document.getElementById('save-flash');
+const modeBanner       = document.getElementById('mode-banner');
+const notifDot         = document.getElementById('notif-dot');
+const showAllBtn       = document.getElementById('show-all-btn');
+
+// ── Init ───────────────────────────────────────────────────
+function init() {
+  if (anthropicKey) {
+    apiKeyInput.value = anthropicKey;
+    modeBanner.style.display = 'flex';
+  }
+
+  renderAppointments();
+  setupSpeech();
+  scheduleAllNotifications();
+  checkTodayNotifications();
+  updateNotifStatus();
+
+  micBtn.addEventListener('click', toggleMic);
+
+  document.getElementById('api-toggle-btn').addEventListener('click', () => {
+    apiPanel.classList.toggle('open');
+  });
+  document.getElementById('api-save-btn').addEventListener('click', saveApiKey);
+  document.getElementById('notif-btn').addEventListener('click', requestNotifPerm);
+  document.getElementById('conf-save').addEventListener('click', saveConfirmed);
+  document.getElementById('conf-discard').addEventListener('click', closeConfirm);
+  document.getElementById('clarify-submit').addEventListener('click', submitClarification);
+  document.getElementById('clarify-discard').addEventListener('click', closeClarify);
+  document.getElementById('clarify-mic-btn').addEventListener('click', toggleClarifyMic);
+  document.getElementById('answer-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') submitClarification();
+  });
+  document.getElementById('manual-send-btn').addEventListener('click', handleManualInput);
+  document.getElementById('manual-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleManualInput();
+  });
+  showAllBtn.addEventListener('click', () => {
+    showAllMode = !showAllMode;
+    showAllBtn.textContent = showAllMode ? 'Weniger' : 'Alle anzeigen';
+    renderAppointments();
+  });
+
+  [confDate, confTime].forEach(el => el.addEventListener('input', updateDatePreview));
+
+  confirmModal.addEventListener('click', e => { if (e.target === confirmModal) closeConfirm(); });
+  clarifyModal.addEventListener('click', e => { if (e.target === clarifyModal) closeClarify(); });
+
+  document.getElementById('toast-undo').addEventListener('click', undoDelete);
+}
+
+// ── Text input ─────────────────────────────────────────────
+function handleManualInput() {
+  const input = document.getElementById('manual-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  showTranscript(text);
+  processTranscript(text);
+}
+
+// ── Toast ──────────────────────────────────────────────────
+function showToast(msg, type = 'success', withUndo = false) {
+  const iconMap = { success: '✓', error: '✕', info: 'ℹ' };
+  document.getElementById('toast-icon').textContent = iconMap[type] || '●';
+  document.getElementById('toast-text').textContent = msg;
+  const undoEl = document.getElementById('toast-undo');
+  undoEl.style.display = withUndo ? 'block' : 'none';
+
+  const toast = document.getElementById('toast');
+  toast.className = `show ${type}`;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.className = '';
+    if (!withUndo) lastDeletedApt = null;
+  }, withUndo ? 5000 : 3000);
+}
+
+// ── API Key ────────────────────────────────────────────────
+function saveApiKey() {
+  anthropicKey = apiKeyInput.value.trim();
+  localStorage.setItem('vc_api_key', anthropicKey);
+  modeBanner.style.display = anthropicKey ? 'flex' : 'none';
+  showToast(anthropicKey ? '✓ API Key gespeichert' : 'API Key entfernt');
+  apiPanel.classList.remove('open');
+}
+
+function updateNotifStatus() {
+  if ('Notification' in window && Notification.permission === 'granted') {
+    notifDot.classList.add('visible');
+    document.getElementById('notif-btn').classList.add('active');
+  }
+}
+
+// ── Speech Recognition ─────────────────────────────────────
+function setupSpeech() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('speech-unsupported').style.display = 'block';
+    micBtn.disabled = true;
+    micBtn.style.opacity = '0.35';
+    return;
+  }
+  recognition = new SR();
+  recognition.lang = 'de-DE';
+  recognition.continuous = false;
+  recognition.interimResults = true;
+
+  recognition.onresult = e => {
+    let interim = '', final = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const t = e.results[i][0].transcript;
+      e.results[i].isFinal ? (final += t) : (interim += t);
+    }
+    const text = (interim || final).trim();
+    if (text) {
+      transcriptBubble.innerHTML = text + (interim ? '<span class="cursor"></span>' : '');
+      transcriptBubble.classList.add('visible');
+    }
+  };
+
+  recognition.onerror = e => {
+    const msgs = {
+      'no-speech':     'Kein Ton erkannt – bitte erneut versuchen.',
+      'not-allowed':   'Mikrofon-Zugriff verweigert – Einstellungen prüfen.',
+      'audio-capture': 'Mikrofon nicht verfügbar.',
+      'network':       'Netzwerkfehler bei Spracherkennung.',
+    };
+    showToast(msgs[e.error] || 'Fehler: ' + e.error, 'error');
+    resetMicState();
+  };
+
+  recognition.onend = () => {
+    const text = transcriptBubble.innerText.replace('|', '').trim();
+    isListening = false;
+    micBtn.classList.remove('listening');
+    micWrap.classList.remove('listening');
+    if (text) {
+      processTranscript(text);
+    } else {
+      resetMicState();
+    }
+  };
+}
+
+function toggleMic() {
+  if (micBtn.classList.contains('processing')) return;
+  if (isListening) {
+    recognition.stop();
+    isListening = false;
+    resetMicState();
+  } else {
+    startListening();
+  }
+}
+
+function startListening() {
+  if (!recognition) return;
+  transcriptBubble.innerHTML = '';
+  transcriptBubble.classList.remove('visible');
+  isListening = true;
+  micBtn.classList.add('listening');
+  micWrap.classList.add('listening');
+  micBtn.innerHTML = `<svg viewBox="0 0 24 24" style="width:28px;height:28px;fill:#fff"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>`;
+  micHint.innerHTML = `<svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Tippen zum Stoppen`;
+  recognition.start();
+}
+
+function showTranscript(text) {
+  transcriptBubble.textContent = text;
+  transcriptBubble.classList.add('visible');
+}
+
+function resetMicState() {
+  isListening = false;
+  micBtn.classList.remove('listening', 'processing');
+  micWrap.classList.remove('listening');
+  micBtn.innerHTML = `<svg viewBox="0 0 24 24" style="width:30px;height:30px;fill:#000">
+    <path d="M12 1a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4z"/>
+    <path d="M19 10v2a7 7 0 0 1-14 0v-2" style="fill:none;stroke:#000;stroke-width:2;stroke-linecap:round"/>
+    <line x1="12" y1="19" x2="12" y2="23" style="fill:none;stroke:#000;stroke-width:2;stroke-linecap:round"/>
+    <line x1="8" y1="23" x2="16" y2="23" style="fill:none;stroke:#000;stroke-width:2;stroke-linecap:round"/>
+  </svg>`;
+  micHint.innerHTML = `<svg viewBox="0 0 24 24" style="width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Tippen zum Sprechen`;
+  processingDots.style.display = 'none';
+}
+
+// ── Process Transcript ─────────────────────────────────────
+async function processTranscript(text, context = '') {
+  micBtn.classList.add('processing');
+  micBtn.innerHTML = `<svg viewBox="0 0 24 24" style="width:28px;height:28px;fill:rgba(255,255,255,.25)"><path d="M12 1a4 4 0 0 1 4 4v7a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4z"/></svg>`;
+  micHint.textContent = 'Analysiere…';
+  processingDots.style.display = 'flex';
+
+  let parsed;
+  if (anthropicKey) {
+    parsed = await parseWithClaude(text, context);
+  } else {
+    parsed = parseWithRegex(text);
+  }
+
+  processingDots.style.display = 'none';
+  transcriptBubble.classList.remove('visible');
+  transcriptBubble.innerHTML = '';
+  resetMicState();
+
+  if (!parsed) {
+    showToast('Termin konnte nicht erkannt werden.', 'error');
+    return;
+  }
+
+  if (parsed.needsClarification) {
+    showClarifyModal(parsed.question, text);
+  } else {
+    // ✨ DIREKTSPEICHERUNG — kein Confirm-Modal
+    directSave(parsed);
+  }
+}
+
+// ── Direct Save ────────────────────────────────────────────
+function directSave(data) {
+  const apt = {
+    id: Date.now().toString(),
+    title: (data.title || '').trim(),
+    date: `${data.date}T${data.time || '08:00'}:00`,
+    description: data.description || null,
+  };
+  if (!apt.title || !data.date) {
+    showToast('Termin konnte nicht vollständig erkannt werden.', 'error');
+    return;
+  }
+
+  appointments.push(apt);
+  appointments.sort((a, b) => new Date(a.date) - new Date(b.date));
+  saveData();
+  renderAppointments();
+  scheduleNotification(apt);
+
+  // Flash effect
+  saveFlash.classList.add('flash');
+  setTimeout(() => saveFlash.classList.remove('flash'), 50);
+
+  // Show undo toast
+  lastDeletedApt = null; // will store for undo
+  const aptForUndo = apt;
+  const dateStr = new Date(apt.date).toLocaleDateString('de-DE', { day:'numeric', month:'long', year:'numeric' });
+  showToast(`✓ "${apt.title}" – ${dateStr}`, 'success', true);
+
+  // Override undo to restore this saved apt
+  document.getElementById('toast-undo').onclick = () => {
+    appointments = appointments.filter(a => a.id !== aptForUndo.id);
+    saveData();
+    renderAppointments();
+    document.getElementById('toast').className = '';
+    showToast('Rückgängig gemacht', 'info');
+  };
+}
+
+// ── Claude NLP ─────────────────────────────────────────────
+async function parseWithClaude(transcript, context) {
+  const today = new Date().toLocaleDateString('de-DE', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+
+  const systemPrompt = `Du bist ein Terminassistent. Heute ist ${today}.
+Extrahiere Termindetails aus der Spracheingabe und antworte NUR mit validem JSON.
+Kein Markdown, kein Text außerhalb des JSON.
+
+Schema (Termin erkannt):
+{"title":"string","date":"YYYY-MM-DD","time":"HH:MM","description":"string oder null","needsClarification":false,"question":null}
+
+Wenn keine Uhrzeit genannt wird, verwende "08:00" als Standard und setze needsClarification auf false.
+"Montag" = nächster Montag. 24h-Format.
+Datum in der Vergangenheit? → fragen.
+
+Schema (Rückfrage nötig – nur wenn Datum komplett fehlt oder Titel unklar):
+{"title":null,"date":null,"time":null,"description":null,"needsClarification":true,"question":"Kurze Rückfrage auf Deutsch"}`;
+
+  const userMsg = context
+    ? `Kontext: ${context}\nNachricht: "${transcript}"`
+    : `Spracheingabe: "${transcript}"`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': anthropicKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true',
+      },
+      body: JSON.stringify({
+        model: 'claude-haiku-4-5-20251001',
+        max_tokens: 512,
+        system: systemPrompt,
+        messages: [{ role: 'user', content: userMsg }],
+      }),
+    });
+    const data = await res.json();
+    if (data.error) { showToast('Claude: ' + data.error.message, 'error'); return parseWithRegex(transcript); }
+    const raw = data.content.map(b => b.type === 'text' ? b.text : '').join('');
+    const clean = raw.replace(/```json|```/g, '').trim();
+    return JSON.parse(clean);
+  } catch (err) {
+    console.error('Claude API error:', err);
+    showToast('Claude API fehlgeschlagen – nutze Regex', 'error');
+    return parseWithRegex(transcript);
+  }
+}
+
+// ── Regex Parser ───────────────────────────────────────────
+function parseWithRegex(text) {
+  const lower = text.toLowerCase();
+  let hour = null, minute = 0;
+
+  // Zeit parsen
+  const halbMatch = lower.match(/halb\s+(\d{1,2})/);
+  if (halbMatch) { hour = parseInt(halbMatch[1]) - 1; minute = 30; }
+
+  const viertelNachMatch = lower.match(/viertel\s+nach\s+(\d{1,2})/);
+  if (viertelNachMatch) { hour = parseInt(viertelNachMatch[1]); minute = 15; }
+
+  const viertelVorMatch = lower.match(/viertel\s+vor\s+(\d{1,2})/);
+  if (viertelVorMatch) { hour = parseInt(viertelVorMatch[1]) - 1; minute = 45; }
+
+  const timeColonMatch = lower.match(/\b(\d{1,2}):(\d{2})(?:\s*uhr)?\b/);
+  if (timeColonMatch && hour === null) { hour = parseInt(timeColonMatch[1]); minute = parseInt(timeColonMatch[2]); }
+
+  const timeUhrMatch = lower.match(/\bum\s+(\d{1,2})(?::(\d{2}))?\s*uhr?\b|\b(\d{1,2})\s*uhr\b/);
+  if (timeUhrMatch && hour === null) {
+    hour = parseInt(timeUhrMatch[1] || timeUhrMatch[3]);
+    minute = parseInt(timeUhrMatch[2] || '0');
+  }
+
+  if (hour !== null && hour < 12 && /nachmittag|abend|nachts/.test(lower)) hour += 12;
+
+  // Datum parsen
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let date = null;
+
+  if (/\bheute\b/.test(lower)) { date = new Date(today); }
+  else if (/\bmorgen\b/.test(lower) && !/übermorgen/.test(lower)) { date = new Date(today); date.setDate(date.getDate() + 1); }
+  else if (/übermorgen/.test(lower)) { date = new Date(today); date.setDate(date.getDate() + 2); }
+
+  const inTage = lower.match(/\bin\s+(\d+)\s+tage?n?\b/);
+  if (inTage) { date = new Date(today); date.setDate(date.getDate() + parseInt(inTage[1])); }
+
+  if (!date && /nächste(?:r|n|s)?\s+woche/.test(lower)) { date = new Date(today); date.setDate(date.getDate() + 7); }
+
+  const weekdayNames = ['sonntag','montag','dienstag','mittwoch','donnerstag','freitag','samstag'];
+  if (!date) {
+    for (let i = 0; i < weekdayNames.length; i++) {
+      if (lower.includes(weekdayNames[i])) {
+        const diff = (i - today.getDay() + 7) % 7 || 7;
+        date = new Date(today); date.setDate(date.getDate() + diff);
+        break;
+      }
+    }
+  }
+
+  if (!date) {
+    // DD.MM.YYYY oder DD.MM.
+    const dotDate = text.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})?/);
+    if (dotDate) {
+      const d = parseInt(dotDate[1]), m = parseInt(dotDate[2]) - 1;
+      const y = dotDate[3] ? parseInt(dotDate[3]) : now.getFullYear();
+      const candidate = new Date(y, m, d);
+      date = candidate < today && !dotDate[3] ? new Date(y + 1, m, d) : candidate;
+    }
+    const monthNames = ['januar','februar','märz','april','mai','juni','juli','august','september','oktober','november','dezember'];
+    const longDate = lower.match(/(\d{1,2})\.\s*([a-zäöü]+)/);
+    if (longDate && !dotDate) {
+      const dayN = parseInt(longDate[1]);
+      const monthIdx = monthNames.findIndex(mn => longDate[2].startsWith(mn.substring(0, 3)));
+      if (monthIdx >= 0) {
+        const candidate = new Date(now.getFullYear(), monthIdx, dayN);
+        date = candidate < today ? new Date(now.getFullYear() + 1, monthIdx, dayN) : candidate;
+      }
+    }
+  }
+
+  // Titel extrahieren
+  let title = text;
+  title = title.replace(/um\s+\d{1,2}(:\d{2})?\s*uhr?/gi, '');
+  title = title.replace(/\d{1,2}:\d{2}\s*uhr?/gi, '');
+  title = title.replace(/\d{1,2}\s*uhr/gi, '');
+  title = title.replace(/halb\s+\d{1,2}/gi, '');
+  title = title.replace(/viertel\s+(nach|vor)\s+\d{1,2}/gi, '');
+  title = title.replace(/(\d{1,2})\.\s*([a-zäöü]+)(\s+\d{4})?/gi, '');
+  title = title.replace(/(\d{1,2})\.(\d{1,2})\.(\d{4})?/gi, '');
+  title = title.replace(/\b(heute|morgen|übermorgen|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag|nächste[rns]?\s+\w+|in\s+\d+\s+tagen?)\b/gi, '');
+  title = title.replace(/\b(am|um|an|bei|für|mit)\b/gi, '');
+  title = title.replace(/\s+/g, ' ').trim();
+  title = title.charAt(0).toUpperCase() + title.slice(1);
+
+  if (!title || title.length < 2) return { needsClarification: true, question: 'Wie soll der Termin heißen?' };
+  if (!date) return { needsClarification: true, question: `An welchem Datum findet "${title}" statt?` };
+
+  // ✨ Keine Uhrzeit? Standard 08:00, KEINE Rückfrage
+  if (hour === null) { hour = 8; minute = 0; }
+  if (hour > 23) hour = hour % 24;
+
+  return {
+    title,
+    date: date.toISOString().split('T')[0],
+    time: `${String(hour).padStart(2,'0')}:${String(minute).padStart(2,'0')}`,
+    description: null,
+    needsClarification: false,
+    question: null,
+  };
+}
+
+// ── Edit Modal (für bestehende Termine) ────────────────────
+function openEditModal(apt) {
+  editingId = apt.id;
+  const dateParts = apt.date.split('T');
+  confTitle.value = apt.title;
+  confDate.value  = dateParts[0] || '';
+  confTime.value  = (dateParts[1] || '08:00').substring(0,5);
+  confDesc.value  = apt.description || '';
+  document.getElementById('confirm-modal-title').textContent = 'Termin bearbeiten';
+  updateDatePreview();
+  confirmModal.classList.add('show');
+  setTimeout(() => confTitle.focus(), 100);
+}
+
+function closeConfirm() {
+  confirmModal.classList.remove('show');
+  editingId = null;
+}
+
+function updateDatePreview() {
+  const d = confDate.value, t = confTime.value;
+  if (d && t) {
+    const dt = new Date(`${d}T${t}`);
+    confDatePreview.textContent = dt.toLocaleDateString('de-DE', {
+      weekday:'long', day:'numeric', month:'long', year:'numeric'
+    }) + ' um ' + t + ' Uhr';
+    confDatePreview.style.display = 'block';
+  } else {
+    confDatePreview.style.display = 'none';
+  }
+}
+
+function saveConfirmed() {
+  const timeVal = confTime.value || '08:00';
+  const apt = {
+    id: editingId || Date.now().toString(),
+    title: confTitle.value.trim(),
+    date: `${confDate.value}T${timeVal}:00`,
+    description: confDesc.value.trim() || null,
+  };
+  if (!apt.title || !confDate.value) {
+    showToast('Bitte Titel und Datum ausfüllen', 'error');
+    return;
+  }
+  if (editingId) {
+    appointments = appointments.filter(a => a.id !== editingId);
+  }
+  appointments.push(apt);
+  appointments.sort((a, b) => new Date(a.date) - new Date(b.date));
+  saveData();
+  closeConfirm();
+  renderAppointments();
+  scheduleNotification(apt);
+  showToast(`✓ "${apt.title}" gespeichert`, 'success');
+}
+
+// ── Clarify Modal ──────────────────────────────────────────
+function showClarifyModal(question, originalText) {
+  document.getElementById('question-text').textContent = question;
+  answerInput.value = '';
+  clarifyCtx = `Originalanfrage: ${originalText}`;
+  clarifyModal.classList.add('show');
+  setTimeout(() => answerInput.focus(), 100);
+}
+
+function closeClarify() {
+  clarifyModal.classList.remove('show');
+  if (clarifyMicListening && recognition) { recognition.stop(); clarifyMicListening = false; }
+  document.getElementById('clarify-mic-btn').classList.remove('active');
+}
+
+function submitClarification() {
+  const answer = answerInput.value.trim();
+  if (!answer) return;
+  closeClarify();
+  processTranscript(answer, clarifyCtx + '\nRückfrage: ' + document.getElementById('question-text').textContent);
+}
+
+function toggleClarifyMic() {
+  const btn = document.getElementById('clarify-mic-btn');
+  if (!recognition) return;
+  if (clarifyMicListening) {
+    recognition.stop(); clarifyMicListening = false; btn.classList.remove('active');
+  } else {
+    clarifyMicListening = true; btn.classList.add('active');
+    const tmp = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+    tmp.lang = 'de-DE'; tmp.interimResults = false;
+    tmp.onresult = e => { answerInput.value = e.results[0][0].transcript; };
+    tmp.onend = () => { clarifyMicListening = false; btn.classList.remove('active'); };
+    tmp.start();
+  }
+}
+
+// ── Render Appointments ─────────────────────────────────────
+function renderAppointments() {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  let future = appointments.filter(a => new Date(a.date) >= todayStart);
+  future.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+  if (!showAllMode) {
+    const cutoff = new Date(todayStart.getTime() + 90 * 24 * 60 * 60 * 1000);
+    future = future.filter(a => new Date(a.date) <= cutoff);
+  }
+
+  countPill.textContent = appointments.filter(a => new Date(a.date) >= todayStart).length;
+  showAllBtn.style.display = appointments.filter(a => new Date(a.date) >= todayStart).length > future.length || showAllMode ? 'block' : 'none';
+
+  // Remove old cards
+  appointmentsList.querySelectorAll('.apt-card,.apt-group-label').forEach(c => c.remove());
+
+  emptyState.style.display = future.length ? 'none' : 'flex';
+  if (!future.length) return;
+
+  // Group appointments
+  const groups = groupAppointments(future, todayStart);
+  let delay = 0;
+  groups.forEach(group => {
+    const label = document.createElement('div');
+    label.className = 'apt-group-label';
+    label.textContent = group.label;
+    label.style.marginTop = '12px';
+    label.style.paddingTop = '0';
+    appointmentsList.appendChild(label);
+
+    group.items.forEach((apt, i) => {
+      const card = createCard(apt, delay++);
+      appointmentsList.appendChild(card);
+    });
+  });
+}
+
+function groupAppointments(apts, todayStart) {
+  const groups = [];
+  const weekEnd = new Date(todayStart.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const monthEnd = new Date(todayStart.getTime() + 30 * 24 * 60 * 60 * 1000);
+
+  const thisWeek = apts.filter(a => new Date(a.date) < weekEnd);
+  const thisMonth = apts.filter(a => new Date(a.date) >= weekEnd && new Date(a.date) < monthEnd);
+  const later = apts.filter(a => new Date(a.date) >= monthEnd);
+
+  if (thisWeek.length) groups.push({ label: 'Diese Woche', items: thisWeek });
+  if (thisMonth.length) groups.push({ label: 'Dieser Monat', items: thisMonth });
+  if (later.length) groups.push({ label: 'Später', items: later });
+  return groups;
+}
+
+function createCard(apt, delay) {
+  const date = new Date(apt.date);
+  const todayStart = new Date(); todayStart.setHours(0,0,0,0);
+  const tomorrowStart = new Date(todayStart); tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  const isToday    = date >= todayStart && date < tomorrowStart;
+  const isTomorrow = date >= tomorrowStart && date < new Date(tomorrowStart.getTime() + 86400000);
+
+  const weekday = isToday ? 'Heute' : isTomorrow ? 'Morgen' : date.toLocaleDateString('de-DE', { weekday:'short' });
+  const dayNum  = date.toLocaleDateString('de-DE', { day:'numeric' });
+  const month   = date.toLocaleDateString('de-DE', { month:'short' });
+  const timeStr = date.toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' });
+  const hasNotif = 'Notification' in window && Notification.permission === 'granted';
+
+  const card = document.createElement('div');
+  card.className = 'apt-card' + (isToday ? ' apt-today' : '');
+  card.style.animationDelay = (delay * 0.04) + 's';
+  card.dataset.id = apt.id;
+
+  card.innerHTML = `
+    <div class="apt-date-col">
+      <div class="apt-weekday">${weekday}</div>
+      <div class="apt-day-num">${dayNum}</div>
+      <div class="apt-month">${month}</div>
+    </div>
+    <div class="apt-divider"></div>
+    <div class="apt-content">
+      <div class="apt-title-row">
+        <span class="apt-title" title="${esc(apt.title)}">${esc(apt.title)}</span>
+        ${isToday ? '<span class="today-badge">Heute</span>' : ''}
+      </div>
+      <div class="apt-meta">
+        <span class="apt-time">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          ${timeStr} Uhr
+        </span>
+        ${hasNotif ? `<span class="apt-notif"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>` : ''}
+        ${apt.description ? `<span class="apt-desc">${esc(apt.description)}</span>` : ''}
+      </div>
+    </div>
+    <div class="apt-actions">
+      <button class="apt-btn edit" title="Bearbeiten">
+        <svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+      </button>
+      <button class="apt-btn exp" title="Als .ics herunterladen">
+        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button class="apt-btn del" title="Löschen">
+        <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+      </button>
+    </div>`;
+
+  card.querySelector('.del').addEventListener('click', () => deleteAppointment(apt.id));
+  card.querySelector('.exp').addEventListener('click', () => exportIcs(apt));
+  card.querySelector('.edit').addEventListener('click', () => openEditModal(apt));
+  return card;
+}
+
+function esc(str) {
+  return String(str)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Delete ─────────────────────────────────────────────────
+function deleteAppointment(id) {
+  lastDeletedApt = appointments.find(a => a.id === id);
+  appointments = appointments.filter(a => a.id !== id);
+  saveData();
+  renderAppointments();
+  showToast('Termin gelöscht', 'info', true);
+  document.getElementById('toast-undo').onclick = undoDelete;
+}
+
+function undoDelete() {
+  if (!lastDeletedApt) return;
+  appointments.push(lastDeletedApt);
+  appointments.sort((a, b) => new Date(a.date) - new Date(b.date));
+  saveData();
+  renderAppointments();
+  lastDeletedApt = null;
+  document.getElementById('toast').className = '';
+  showToast('Termin wiederhergestellt', 'success');
+}
+
+// ── Export ICS ─────────────────────────────────────────────
+function exportIcs(apt) {
+  const start = new Date(apt.date);
+  const end   = new Date(start.getTime() + 60 * 60 * 1000);
+  const fmt = d => d.toISOString().replace(/[-:]/g,'').split('.')[0] + 'Z';
+
+  const ics = [
+    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//VoiceCal//DE',
+    'BEGIN:VEVENT',
+    `UID:${apt.id}@voicecal`,
+    `DTSTART:${fmt(start)}`,`DTEND:${fmt(end)}`,
+    `SUMMARY:${apt.title}`,
+    apt.description ? `DESCRIPTION:${apt.description}` : '',
+    'BEGIN:VALARM','TRIGGER:-PT30M','ACTION:DISPLAY',
+    `DESCRIPTION:Erinnerung: ${apt.title}`,'END:VALARM',
+    'END:VEVENT','END:VCALENDAR',
+  ].filter(Boolean).join('\r\n');
+
+  const blob = new Blob([ics], { type:'text/calendar;charset=utf-8' });
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = apt.title.replace(/[^a-z0-9äöü]/gi,'_') + '.ics';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('✓ ICS-Datei heruntergeladen', 'success');
+}
+
+// ── Notifications ──────────────────────────────────────────
+async function requestNotifPerm() {
+  if (!('Notification' in window)) { showToast('Browser unterstützt keine Benachrichtigungen', 'error'); return; }
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    showToast('✓ Benachrichtigungen aktiviert', 'success');
+    updateNotifStatus();
+    scheduleAllNotifications();
+    renderAppointments();
+  } else {
+    showToast('Benachrichtigung verweigert – bitte in Browser-Einstellungen erlauben', 'error');
+  }
+}
+
+function scheduleAllNotifications() {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  appointments.forEach(apt => scheduleNotification(apt));
+}
+
+function scheduleNotification(apt) {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+
+  const aptDate = new Date(apt.date);
+  const now = Date.now();
+
+  // 1) Benachrichtigung am Tag um 08:00 Uhr
+  const dayOf8am = new Date(aptDate.getFullYear(), aptDate.getMonth(), aptDate.getDate(), 8, 0, 0);
+  const delayMorning = dayOf8am.getTime() - now;
+
+  // 2) Benachrichtigung 30 Min vorher
+  const thirtyBefore = aptDate.getTime() - 30 * 60 * 1000;
+  const delayBefore  = thirtyBefore - now;
+
+  // Max 365 Tage im Voraus planen
+  const MAX = 365 * 24 * 60 * 60 * 1000;
+
+  if (delayMorning > 0 && delayMorning < MAX) {
+    setTimeout(() => {
+      if (Notification.permission === 'granted') {
+        new Notification('📅 Termin heute', {
+          body: `${apt.title} um ${aptDate.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'})} Uhr`,
+          tag: apt.id + '_morning',
+          icon: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="20" fill="%2300d4a3"/><text y=".9em" font-size="80">📅</text></svg>',
+        });
+      }
+    }, delayMorning);
+  }
+
+  if (delayBefore > 0 && delayBefore < MAX && Math.abs(delayBefore - delayMorning) > 60000) {
+    setTimeout(() => {
+      if (Notification.permission === 'granted') {
+        new Notification('⏰ Termin in 30 Minuten', {
+          body: `${apt.title} um ${aptDate.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'})} Uhr`,
+          tag: apt.id + '_before',
+        });
+      }
+    }, delayBefore);
+  }
+}
+
+function checkTodayNotifications() {
+  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const todayEnd   = new Date(todayStart.getTime() + 86400000);
+
+  const todayApts = appointments.filter(a => {
+    const d = new Date(a.date);
+    return d >= todayStart && d <= todayEnd;
+  });
+
+  if (todayApts.length > 0 && now.getHours() >= 8) {
+    // Show notification for today's appointments on page load
+    todayApts.forEach(apt => {
+      const aptTime = new Date(apt.date);
+      if (aptTime > now) {
+        // Future appointment today — remind now if no morning notif was sent yet
+        new Notification('📅 Heutiger Termin', {
+          body: `${apt.title} um ${aptTime.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'})} Uhr`,
+          tag: apt.id + '_today_load',
+        });
+      }
+    });
+  }
+}
+
+// ── Persist ────────────────────────────────────────────────
+function saveData() {
+  try { localStorage.setItem('vc_appointments', JSON.stringify(appointments)); } catch(e) {}
+}
+
+// ── Boot ───────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
